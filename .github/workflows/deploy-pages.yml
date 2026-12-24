@@ -15,6 +15,8 @@ concurrency:
 jobs:
   verify:
     uses: ./.github/workflows/ci.yml
+    secrets:
+      BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
     permissions:
       contents: read
 

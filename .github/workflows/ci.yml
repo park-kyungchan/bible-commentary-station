@@ -7,6 +7,9 @@ on:
     branches: ["main"]
   workflow_dispatch:
   workflow_call:
+    secrets:
+      BANNED_PII_TERMS:
+        required: false
 
 permissions:
   contents: read
@@ -14,6 +17,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Comma-separated private terms that must never be published; the terms themselves live only in the secret.
+      BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -86,7 +92,7 @@ jobs:
           assert {'nkrv', 'krv', 'rnksv', 'easy', 'dob', 'esv', 'search'}.issubset(actual_dirs)
           assert not (Path('web/data') / 'nrsv').exists()
           "
-          ! grep -rnE '복령교회|박우호|cwy0675' bible_station/ web/data/ web/index.html web/js/
+          python3 scripts/check_private_terms.py bible_station web/data web/index.html web/js
 
       - name: Setup Node.js v24 & Run Web Module Checks
         uses: actions/setup-node@v4

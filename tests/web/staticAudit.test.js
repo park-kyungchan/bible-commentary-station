@@ -100,7 +100,7 @@ test('module import dependency graph has zero circular dependencies', () => {
 });
 
 test('zero innerHTML, zero visual inline styles, zero test-evasion, zero PII/jargon/emojis', () => {
-  const bannedPii = ['복령교회', '박우호', 'cwy0675'];
+  const bannedPii = (process.env.BANNED_PII_TERMS || '').split(',').map((t) => t.trim()).filter(Boolean);
   const bannedUiStrings = ['원문 API', '8대 주석', 'PPT 슬라이드', 'HTTP 404', 'FTS5', 'HelloAO 퍼블릭'];
   const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
 
@@ -127,7 +127,7 @@ test('zero innerHTML, zero visual inline styles, zero test-evasion, zero PII/jar
     }
 
     for (const pii of bannedPii) {
-      assert.equal(src.includes(pii), false, `PII/watermark "${pii}" found in ${rel}`);
+      assert.equal(src.includes(pii), false, `PII/watermark found in ${rel}`);
     }
     for (const bad of bannedUiStrings) {
       assert.equal(src.includes(bad), false, `Forbidden UI jargon "${bad}" found in ${rel}`);

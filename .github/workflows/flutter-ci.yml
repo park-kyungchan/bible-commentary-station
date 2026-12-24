@@ -23,6 +23,8 @@ permissions:
 jobs:
   flutter-verify:
     runs-on: ubuntu-latest
+    env:
+      BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,7 +38,7 @@ jobs:
       - name: Static Guardrails (Zero PII & Strict SQLite Literals)
         run: |
           set -o pipefail
-          ! grep -rn "박우호" lib/ pubspec.yaml
+          python3 scripts/check_private_terms.py lib pubspec.yaml
           ! grep -rnE 'datetime\("now"\)|sync_status="PENDING_UPLOAD"|COALESCE\([^)]*""\)' lib/
 
       - name: Install Dependencies
