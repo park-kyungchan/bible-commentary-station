@@ -7,6 +7,9 @@ on:
     branches: ["main"]
   workflow_dispatch:
   workflow_call:
+    secrets:
+      BANNED_PII_TERMS:
+        required: false
 
 permissions:
   contents: read
@@ -65,6 +68,8 @@ jobs:
           "
 
       - name: Run Python Unit Tests & Non-Mutating Engineering Harness
+        env:
+          BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
         run: |
           set -o pipefail
           python3 -m unittest discover -s tests -p 'test_suite.py' -v
@@ -72,6 +77,8 @@ jobs:
           test -z "$(git status --porcelain docs/HARNESS_REPORT.md)"
 
       - name: Enforce web/data Allowlist, Corpus Validation & Zero PII/Watermark Guardrail
+        env:
+          BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
         run: |
           set -o pipefail
           python3 -m bible_station.cli validate --web-data-dir web/data
@@ -86,7 +93,7 @@ jobs:
           assert {'nkrv', 'krv', 'rnksv', 'easy', 'dob', 'esv', 'search'}.issubset(actual_dirs)
           assert not (Path('web/data') / 'nrsv').exists()
           "
-          ! grep -rnE 'REDACTED|REDACTED|REDACTED' bible_station/ web/data/ web/index.html web/js/
+          python3 scripts/check_private_terms.py bible_station web/data web/index.html web/js
 
       - name: Setup Node.js v24 & Run Web Module Checks
         uses: actions/setup-node@v4
@@ -94,6 +101,8 @@ jobs:
           node-version: "24"
 
       - name: Verify JS Syntax & Web Contract Tests
+        env:
+          BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
         run: |
           set -o pipefail
           for f in $(find web/js -name '*.js') web/sw.js; do node --check "$f"; done

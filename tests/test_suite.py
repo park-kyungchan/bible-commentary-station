@@ -50,7 +50,8 @@ WEB_DIR = REPO_ROOT / "web"
 LIB_DIR = REPO_ROOT / "lib"
 
 _DRIVE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{10,64}$")
-_BANNED_PII_TERMS = ("REDACTED", "REDACTED", "REDACTED")
+# Private terms stay out of this public repository: CI passes them from a secret (see scripts/check_private_terms.py).
+_BANNED_PII_TERMS = tuple(t.strip() for t in os.environ.get("BANNED_PII_TERMS", "").split(",") if t.strip())
 
 
 def _ensure_test_db() -> tuple[Path, Optional[tempfile.TemporaryDirectory]]:
@@ -482,7 +483,7 @@ class TestCorpusWorshipProvenanceAndSecurity(unittest.TestCase):
                 if path.is_file() and path.suffix in (".py", ".json"):
                     text = path.read_text(encoding="utf-8")
                     for banned in _BANNED_PII_TERMS:
-                        self.assertNotIn(banned, text, f"Banned PII/watermark {banned!r} found in {path}")
+                        self.assertFalse(banned in text, f"Banned PII/watermark found in {path}")
 
     def test_04_deterministic_web_export_byte_identical(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
