@@ -23,8 +23,6 @@ permissions:
 jobs:
   flutter-verify:
     runs-on: ubuntu-latest
-    env:
-      BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +34,8 @@ jobs:
           cache: true
 
       - name: Static Guardrails (Zero PII & Strict SQLite Literals)
+        env:
+          BANNED_PII_TERMS: ${{ secrets.BANNED_PII_TERMS }}
         run: |
           set -o pipefail
           python3 scripts/check_private_terms.py lib pubspec.yaml

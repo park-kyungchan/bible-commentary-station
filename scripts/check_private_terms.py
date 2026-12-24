@@ -35,11 +35,16 @@ def main(argv: list[str]) -> int:
         return 2
     terms = banned_terms()
     if not terms:
-        # Pull requests from forks get no secrets; the run on main has them.
-        print("::warning::BANNED_PII_TERMS is not set: the private-term check did not run")
-        return 0
+        # Pull requests from forks get no secrets; every other CI run (main, the deploy) must have them.
+        in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+        required = in_ci and os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+        level = "error" if required else "warning"
+        print(f"::{level}::BANNED_PII_TERMS is not set: the private-term check did not run")
+        return 1 if required else 0
     hits = find_terms([Path(a) for a in argv], terms)
     for hit in hits:
+        for term in terms:
+            hit = hit.replace(term, "<redacted>")
         print(f"private term in {hit}", file=sys.stderr)
     return 1 if hits else 0
 
